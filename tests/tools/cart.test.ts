@@ -1,6 +1,14 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { createTestHarness, parseToolResult, type TestHarness } from '@chrischall/mcp-utils/test';
-import type { ElicitResult } from '@modelcontextprotocol/server';
+import { describe, it, expect, vi } from 'vitest';
+import {
+  ELICIT_ACCEPT,
+  ELICIT_DECLINE,
+  confirmPreview,
+  createTestHarness,
+  parseToolResult,
+  restoreEnvAfterEach,
+  type TestHarness,
+  type TestHarnessOptions,
+} from '@chrischall/mcp-utils/test';
 import { CONFIRM_FLOW_SENTENCE } from '@chrischall/mcp-utils';
 import { registerCartTools, resolveCartItem, collectCartOptionIds, cartLineOptionIds } from '../../src/tools/cart.js';
 import type { GrouponClient, GetDeal } from '../../src/client.js';
@@ -55,27 +63,16 @@ function makeClients(over: {
  * confirmation prompt (claude.ai / Claude Desktop): under the default
  * MCP_CONFIRM_MODE=ask-user every write goes through the two-phase token flow.
  */
-function harness(
-  webClient: GrouponWebClient,
-  readClient: GrouponClient,
-  elicitation?: () => ElicitResult | Promise<ElicitResult>,
-) {
-  return createTestHarness(
-    (s) => registerCartTools(s, webClient, readClient),
-    elicitation ? { elicitation } : {},
-  );
+function harness(webClient: GrouponWebClient, readClient: GrouponClient, options: TestHarnessOptions = {}) {
+  return createTestHarness((s) => registerCartTools(s, webClient, readClient), options);
 }
 
 type Json = Record<string, unknown>;
 
 /** Phase 1: call without a token; must be a no-op preview carrying a token. */
 async function phaseOne(h: TestHarness, tool: string, args: Json): Promise<Json> {
-  const res = await h.callTool(tool, args);
-  expect(res.isError).toBeFalsy();
-  const data = parseToolResult<Json>(res);
-  expect(data.status).toBe('confirmation-required');
+  const data = await confirmPreview(h, tool, args);
   expect(data.dispatched).toBe(false);
-  expect(typeof data.confirmToken).toBe('string');
   return data;
 }
 
@@ -85,14 +82,7 @@ async function confirmed(h: TestHarness, tool: string, args: Json = {}) {
   return h.callTool(tool, { ...args, confirmToken });
 }
 
-const ENV_KEYS = ['MCP_CONFIRM_MODE', 'MCP_CONFIRM_TTL_SECONDS', 'MCP_CONFIRM_SECRET'] as const;
-const savedEnv = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
-afterEach(() => {
-  for (const k of ENV_KEYS) {
-    if (savedEnv[k] === undefined) delete process.env[k];
-    else process.env[k] = savedEnv[k];
-  }
-});
+restoreEnvAfterEach();
 
 describe('resolveCartItem', () => {
   it('maps deal.uuid + the chosen option id/uuid and display fields', () => {
@@ -309,7 +299,7 @@ describe('groupon_purchase', () => {
     expect(preview.willSend).toEqual({
       optionId: 'opt-a',
       dealUuid: 'deal-uuid-1',
-      optionUuid: (resolveCartItem(deal, 'opt-a') as Json).optionUuid,
+      optionUuid: resolveCartItem(deal, 'opt-a').optionUuid,
       quantity: 2,
       isGift: false,
     });
@@ -417,7 +407,7 @@ describe('groupon_purchase', () => {
 
   it('adds after an accepted elicitation prompt (a client that can be asked)', async () => {
     const { webClient, readClient, addToCart } = makeClients();
-    const h = await harness(webClient, readClient, async () => ({ action: 'accept', content: { confirmed: true } }));
+    const h = await harness(webClient, readClient, ELICIT_ACCEPT);
 
     const res = await h.callTool('groupon_purchase', { dealId: 'versailles-massage-bar-1', optionId: 'opt-a' });
 
@@ -429,7 +419,7 @@ describe('groupon_purchase', () => {
 
   it('does not add when the elicitation prompt is declined', async () => {
     const { webClient, readClient, addToCart } = makeClients();
-    const h = await harness(webClient, readClient, async () => ({ action: 'decline' }));
+    const h = await harness(webClient, readClient, ELICIT_DECLINE);
 
     await h.callTool('groupon_purchase', { dealId: 'versailles-massage-bar-1', optionId: 'opt-a' });
 
@@ -767,7 +757,7 @@ describe('groupon_clear_cart', () => {
 
   it('clears after an accepted elicitation prompt (a client that can be asked)', async () => {
     const { webClient, readClient, deleteCartItem } = makeClients({ getCart: nonEmptyCart() });
-    const h = await harness(webClient, readClient, async () => ({ action: 'accept', content: { confirmed: true } }));
+    const h = await harness(webClient, readClient, ELICIT_ACCEPT);
 
     const res = await h.callTool('groupon_clear_cart', {});
 
@@ -778,7 +768,7 @@ describe('groupon_clear_cart', () => {
 
   it('does not clear when the elicitation prompt is declined', async () => {
     const { webClient, readClient, deleteCartItem } = makeClients({ getCart: nonEmptyCart() });
-    const h = await harness(webClient, readClient, async () => ({ action: 'decline' }));
+    const h = await harness(webClient, readClient, ELICIT_DECLINE);
 
     await h.callTool('groupon_clear_cart', {});
 
@@ -924,7 +914,7 @@ describe('groupon_clear_cart', () => {
   it('refuses, deleting nothing, when expectedOptionIds does not match the cart', async () => {
     const getCart = vi.fn().mockResolvedValue({ items: [{ optionId: 'opt-a' }, { optionId: 'opt-new' }] });
     const { webClient, readClient, deleteCartItem } = makeClients({ getCart });
-    const h = await harness(webClient, readClient, async () => ({ action: 'accept', content: { confirmed: true } }));
+    const h = await harness(webClient, readClient, ELICIT_ACCEPT);
 
     const res = await h.callTool('groupon_clear_cart', { expectedOptionIds: ['opt-a'] });
 
@@ -947,7 +937,7 @@ describe('groupon_clear_cart', () => {
       .mockResolvedValueOnce({ items: [{ optionId: 'opt-a' }, { optionId: 'opt-b' }] })
       .mockResolvedValueOnce({ items: [] });
     const { webClient, readClient, deleteCartItem } = makeClients({ getCart });
-    const h = await harness(webClient, readClient, async () => ({ action: 'accept', content: { confirmed: true } }));
+    const h = await harness(webClient, readClient, ELICIT_ACCEPT);
 
     const res = await h.callTool('groupon_clear_cart', { expectedOptionIds: ['opt-b', 'opt-a'] });
     expect(res.isError).toBeFalsy();
