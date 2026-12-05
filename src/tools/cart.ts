@@ -40,6 +40,7 @@ import {
   PositiveInt,
   confirmTokenParam,
   confirmWrite,
+  messageOf,
   minifiedResult,
   toolAnnotations,
 } from "@chrischall/mcp-utils";
@@ -609,7 +610,7 @@ export function registerCartTools(
           // Lines are removed one at a time, so a failure partway through leaves
           // the earlier removals applied: say exactly which lines went and which
           // are still there rather than implying nothing changed.
-          const message = err instanceof Error ? err.message : String(err);
+          const message = messageOf(err);
           const stillThere = optionIds.slice(removedIds.length);
           throw new McpToolError(
             `Cleared ${removedIds.length} of ${optionIds.length} cart lines before a removal failed: ${message}`,
@@ -630,7 +631,7 @@ export function registerCartTools(
       try {
         remaining = cartLineOptionIds(await webClient.getCart());
       } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
+        const message = messageOf(err);
         return minifiedResult({
           cleared: true,
           verified: false,
