@@ -8,8 +8,9 @@ MCP server for [Groupon](https://www.groupon.com), over stdio. Two surfaces:
 ## Commands
 
 ```bash
-npm run build          # tsc + esbuild bundle → dist/index.js + dist/bundle.js
-npm test               # tsc typecheck + vitest run
+npm run build          # tsc + mcp-utils-bundle → dist/index.js + dist/bundle.js
+npm test               # tsc typecheck (src + tests) + vitest run
+npm run skills:check   # generated SKILL.md sections are current (after a build)
 npm run test:watch     # vitest watch
 npm run test:coverage  # tsc typecheck + vitest run --coverage (v8 reporter, no thresholds)
 ```
@@ -34,7 +35,7 @@ src/
   fetchproxy-cookie.ts  # lifts the session Cookie from the browser (lazy-imported)
   transport.ts          # shared createApiClient transport + error mapping
   graphql-ops.ts        # persisted-query op builders + hashes
-  view.ts               # the `view` (compact/full) parameter
+  view.ts               # the `view` (compact/full) parameter (mcp-utils createViewKit)
   tools/                # healthcheck, deals, detail, cart
   tools/hints.ts        # `_meta.mint` context-group hints (food group; no canonical read)
 ```
@@ -78,17 +79,13 @@ Local dev still loads `.env` via `dotenv` (guarded import; the mcpb bundle omits
 
 ## Testing
 
-Tests live in `tests/` (vitest). `tests/server-boot.test.ts` spawns the real built artifacts (`dist/bundle.js` with no `node_modules`, and `dist/index.js`) and asserts the `initialize` + `tools/list` handshake. `tests/version-sync.test.ts` guards the version markers.
+Tests live in `tests/` (vitest). `tests/server-boot.test.ts` (mcp-utils `defineServerBootSuite`) spawns the real built artifacts (`dist/bundle.js` with no `node_modules`, and `dist/index.js`) and asserts the `initialize` + `tools/list` handshake; the hint, annotation and packaging tests use the `@chrischall/mcp-utils/test` contract kit. `tests/version-sync.test.ts` guards the version markers.
 
 **Vitest gotcha (tool error-path tests):** when a `beforeEach(mockClear)` is in play, an *eager* `mockRejectedValue(...)` loses vitest's settled-result tracking and the rejection is mis-reported as unhandled. Reject *lazily* instead: `mock.mockImplementationOnce(() => Promise.reject(new Error(...)))`.
 
-## Versioning
+## Versioning and publishing
 
-Version lives in `src/version.ts` (`VERSION`, marked `// x-release-please-version`) and is mirrored into `package.json`, `manifest.json`, `server.json` (×2), and the two `.claude-plugin/*` manifests. **Don't hand-bump** — release-please owns it via the `extra-files` list in `release-please-config.json`. `versionSyncTest` (in `tests/version-sync.test.ts`) fails the build if any `x-release-please-version` marker drifts from `package.json`.
-
-## Publishing constraints
-
-The MCP Registry caps `server.json`'s `description` at **100 characters** — over that, `mcp-publisher publish` 422s. Check with `jq -r '.description | length' server.json`.
+Version-carrying files, release-please ownership and the `server.json` description limit: see `docs/fleet-conventions.md` in `chrischall/workflows` (`tests/packaging.test.ts` and `tests/version-sync.test.ts` enforce them here).
 
 <!-- pr-workflow:v3 -->
 ## Pull requests & release notes
@@ -106,6 +103,6 @@ write-verification, transport archetypes, testing traps) live in
 
 - **ESM + NodeNext**: relative imports use `.js` extensions even from `.ts` source.
 - **stdio transport**: server logs to **stderr** only — stdout is reserved for JSON-RPC.
-- **Zod v4 bundle alias**: `scripts/bundle.mjs` resolves `zod/v4` through Node's exports map and aliases it to the CommonJS export. Bundling the ESM export directly breaks SDK v2's Zod class initialization; runtime resolution keeps the workaround independent of npm hoisting and the current working directory.
+- **Bundle**: `npm run bundle` is `mcp-utils-bundle` (its defaults: the `zod/v4` → CommonJS alias SDK v2 needs, the `createRequire` banner, external `dotenv`).
 - **Lazy optional deps in the bundle**: the `.mcpb` ships no `node_modules`; keep any externalized/optional dep import lazy (`await import(...)`) so the bundled server boots.
 - **Don't hand-author GraphQL**: Groupon disables introspection and masks errors as opaque 400 HTML — always use the captured persisted-query hash.

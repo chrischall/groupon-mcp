@@ -10,8 +10,8 @@ import type { McpServer } from "@modelcontextprotocol/server";
 // `groupon_list_categories` fronts the verified `GetMainNavigation` op and
 // returns Groupon's category taxonomy tree (by default a compact {title, url,
 // children} tree).
-import { isCompact, viewArg } from "../view.js";
-import { minifiedResult, toolAnnotations } from "@chrischall/mcp-utils";
+import { viewArg, viewResponse } from "../view.js";
+import { toolAnnotations } from "@chrischall/mcp-utils";
 import { foodMeta } from "./hints.js";
 import { z } from "zod";
 import type { GrouponClient, GetDeal, MainNavigation } from "../client.js";
@@ -171,7 +171,7 @@ export function registerDetailTools(
     async (args) => {
       const dealId = stripDealId(args.dealId);
       const deal = await client.getDeal({ dealId, optionId: args.optionId });
-      return minifiedResult(isCompact(args.view) ? compactDeal(deal) : deal);
+      return viewResponse(args.view, deal, (d) => compactDeal(d as typeof deal));
     },
   );
 
@@ -193,9 +193,7 @@ export function registerDetailTools(
     },
     async (args) => {
       const nav = await client.getMainNavigation();
-      return minifiedResult(
-        isCompact(args.view) ? compactNavigation(nav) : nav,
-      );
+      return viewResponse(args.view, nav, (n) => compactNavigation(n as typeof nav));
     },
   );
 }

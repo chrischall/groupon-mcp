@@ -10,8 +10,8 @@ import type { McpServer } from "@modelcontextprotocol/server";
 // rating, discount, locations), so the model isn't flooded with image-size
 // variants, option grids, and marketing blobs; `view="full"` returns the cards
 // whole.
-import { isCompact, viewArg } from "../view.js";
-import { minifiedResult, toolAnnotations } from "@chrischall/mcp-utils";
+import { viewArg, viewResponse } from "../view.js";
+import { toolAnnotations } from "@chrischall/mcp-utils";
 import { DEAL_ALIASES, foodMeta } from "./hints.js";
 import { z } from "zod";
 import type { GrouponClient, BrowseDealFeed } from "../client.js";
@@ -116,7 +116,7 @@ export function registerDealTools(
         limit: args.limit,
         offset: args.offset,
       });
-      return minifiedResult(isCompact(args.view) ? compactFeed(feed) : feed);
+      return viewResponse(args.view, feed, (f) => compactFeed(f as typeof feed));
     },
   );
 }
