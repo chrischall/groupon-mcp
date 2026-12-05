@@ -210,7 +210,7 @@ describe('GrouponClient', () => {
   });
 
   it('surfaces a rate limit still failing after the retry', async () => {
-    const sleep = vi.fn(async () => {});
+    const sleep = vi.fn(async (_ms: number) => {});
     const fetchImpl = vi
       .fn()
       .mockImplementation(async () => jsonRes(503, {}, { 'Retry-After': '9999' }));
@@ -219,7 +219,7 @@ describe('GrouponClient', () => {
       /rate limit/i,
     );
     expect(fetchImpl).toHaveBeenCalledTimes(2);
-    expect(sleep.mock.calls[0][0]).toBeLessThanOrEqual(30_000);
+    expect(sleep.mock.calls[0]![0]).toBeLessThanOrEqual(30_000);
   });
 
   it('caches identical requests within the TTL', async () => {
