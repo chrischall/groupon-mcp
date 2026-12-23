@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.2.2](https://github.com/chrischall/groupon-mcp/compare/v1.2.1...v1.2.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** bump @chrischall/mcp-utils to 3.17.1 ([#184](https://github.com/chrischall/groupon-mcp/issues/184)) ([b18262f](https://github.com/chrischall/groupon-mcp/commit/b18262fc9e4f46d8e55cbd3176e88a39bc8ca1d6))
+* **deps:** bump the MCP SDK to 2.6.0 ([#185](https://github.com/chrischall/groupon-mcp/issues/185)) ([3de4eda](https://github.com/chrischall/groupon-mcp/commit/3de4eda75de16b007702bb70c3ad35def5a90844))
+
+
+### Documentation
+
+* **readme:** say the ContextMint Bridge store listings aren't public yet ([#182](https://github.com/chrischall/groupon-mcp/issues/182)) ([78fe031](https://github.com/chrischall/groupon-mcp/commit/78fe031ea1f4d31912fc282f6abac49186a4d1b0))
+
 ## [1.2.1](https://github.com/chrischall/groupon-mcp/compare/v1.2.0...v1.2.1) (2026-12-19)
 
 
