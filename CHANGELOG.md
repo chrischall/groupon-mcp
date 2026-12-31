@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.3](https://github.com/chrischall/groupon-mcp/compare/v1.2.2...v1.2.3) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** bump @chrischall/mcp-utils to 3.17.2 and fetchproxy to 3.10.1 ([#189](https://github.com/chrischall/groupon-mcp/issues/189)) ([1091a90](https://github.com/chrischall/groupon-mcp/commit/1091a9098fc7146e9e21e143de945d58890aab7e))
+* **deps:** bump the production-dependencies group with 2 updates ([#187](https://github.com/chrischall/groupon-mcp/issues/187)) ([50807ad](https://github.com/chrischall/groupon-mcp/commit/50807adda0306a51ba986fa9853ff611fea7788d))
+
 ## [1.2.2](https://github.com/chrischall/groupon-mcp/compare/v1.2.1...v1.2.2) (2026-12-23)
 
 
